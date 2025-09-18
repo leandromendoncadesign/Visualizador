@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor de Código Ao Vivo</title>
+    <style>
+        /* CSS para a própria interface do editor */
+        :root {
+            --bg-dark: #1e1e1e;
+            --bg-light: #2d2d2d;
+            --border-color: #444;
+            --text-color: #d4d4d4;
+            --font-family-code: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 10px 20px;
+            background-color: var(--bg-light);
+            border-bottom: 2px solid var(--border-color);
+            font-weight: bold;
+            font-size: 1.2em;
+            text-align: center;
+        }
+
+        #main-container {
+            display: flex;
+            flex-grow: 1;
+            height: calc(100% - 45px); /* Ajuste para a altura do header */
+        }
+
+        #editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid var(--border-color);
+            overflow: hidden;
+        }
+        
+        #preview-panel {
+            flex: 1;
+            background-color: #ffffff;
+            height: 100%;
+        }
+
+        .code-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0; /* Essencial para o flexbox funcionar corretamente com overflow */
+        }
+        
+        .code-container label {
+            background-color: var(--bg-light);
+            padding: 8px 12px;
+            font-weight: bold;
+            font-size: 0.9em;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .code-editor {
+            flex-grow: 1;
+            width: 100%;
+            border: none;
+            background-color: var(--bg-dark);
+            color: var(--text-color);
+            padding: 10px;
+            font-family: var(--font-family-code);
+            font-size: 16px;
+            resize: none;
+            outline: none;
+        }
+
+        #preview-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Media query para telas menores (layout vertical) */
+        @media (max-width: 800px) {
+            #main-container {
+                flex-direction: column;
+            }
+            #editor-panel {
+                border-right: none;
+                border-bottom: 2px solid var(--border-color);
+                height: 50%;
+            }
+            #preview-panel {
+                height: 50%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        Editor de Código Ao Vivo (HTML, CSS, JS)
+    </header>
+
+    <div id="main-container">
+        <div id="editor-panel">
+            
+            <div class="code-container">
+                <label for="html-editor">HTML</label>
+                <textarea id="html-editor" class="code-editor" placeholder="Digite seu HTML aqui..."><div class="container">
+  <h1>Olá, Mundo!</h1>
+  <p>Este é o seu ambiente de testes.</p>
+  <button onclick="mudarTexto()">Clique em mim</button>
+</div>
+                </textarea>
+            </div>
+            
+            <div class="code-container">
+                <label for="css-editor">CSS</label>
+                <textarea id="css-editor" class="code-editor" placeholder="Digite seu CSS aqui...">body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin-top: 50px;
+  background-color: #f0f2f5;
+  color: #333;
+}
+.container {
+  padding: 20px;
+}
+h1 {
+  color: #007aff;
+}
+button {
+  background-color: #007aff;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+button:hover {
+  background-color: #005ecb;
+}
+                </textarea>
+            </div>
+
+            <div class="code-container">
+                <label for="js-editor">JavaScript</label>
+                <textarea id="js-editor" class="code-editor" placeholder="Digite seu JavaScript aqui...">function mudarTexto() {
+  const h1 = document.querySelector('h1');
+  if (h1.innerText === 'Olá, Mundo!') {
+    h1.innerText = 'O JavaScript funcionou!';
+  } else {
+    h1.innerText = 'Olá, Mundo!';
+  }
+}
+
+console.log('A página do editor foi carregada.');
+                </textarea>
+            </div>
+
+        </div>
+
+        <div id="preview-panel">
+            <iframe id="preview-frame" title="Preview"></iframe>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript para a própria interface do editor
+
+        // Seleciona os elementos da página
+        const htmlEditor = document.getElementById('html-editor');
+        const cssEditor = document.getElementById('css-editor');
+        const jsEditor = document.getElementById('js-editor');
+        const previewFrame = document.getElementById('preview-frame');
+
+        /**
+         * Função que pega o código dos editores e o renderiza no iframe.
+         */
+        function updatePreview() {
+            // Acessa o documento dentro do iframe de forma segura
+            const previewDoc = previewFrame.contentWindow.document;
+
+            // Pega o valor de cada editor
+            const htmlCode = htmlEditor.value;
+            const cssCode = cssEditor.value;
+            const jsCode = jsEditor.value;
+
+            // Monta o documento HTML completo que será inserido no iframe
+            const fullHtml = `
+                <!DOCTYPE html>
+                <html lang="pt-BR">
+                <head>
+                    <style>
+                        ${cssCode}
+                    </style>
+                </head>
+                <body>
+                    ${htmlCode}
+                    <script>
+                        // Bloco try-catch para evitar que erros no JS quebrem o editor
+                        try {
+                            ${jsCode}
+                        } catch (error) {
+                            console.error('Erro no seu JavaScript:', error);
+                        }
+                    <\/script>
+                </body>
+                </html>
+            `;
+            
+            // Escreve o novo conteúdo no iframe
+            previewDoc.open();
+            previewDoc.write(fullHtml);
+            previewDoc.close();
+        }
+
+        // Adiciona um "escutador" para cada editor. A função updatePreview
+        // será chamada toda vez que você digitar algo em qualquer uma das caixas.
+        htmlEditor.addEventListener('input', updatePreview);
+        cssEditor.addEventListener('input', updatePreview);
+        jsEditor.addEventListener('input', updatePreview);
+
+        // Chama a função uma vez no início para carregar o conteúdo de exemplo
+        window.addEventListener('load', updatePreview);
+
+    </script>
+</body>
+</html>
